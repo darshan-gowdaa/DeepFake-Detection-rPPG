@@ -1,0 +1,25 @@
+# Virtual environment
+.venv/
+venv/
+ENV/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# Uploaded runtime files
+static/upload/*.mp4
+!static/upload/sample_1.mp4
+!static/upload/Sample_2.mp4
+
+# OS generated
+Thumbs.db
+.DS_Store
