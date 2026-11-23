@@ -1,75 +1,103 @@
 import os, sys, warnings
 warnings.filterwarnings('ignore')
 os.environ['TF_ENABLE_ONEDNN_OPTS'] = '0'
-os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+os.environ['TF_CPP_MIN_LOG_LEVEL']  = '3'
 
-_cuda_dir = os.path.join(os.path.dirname(__file__), '.venv', 'Lib', 'site-packages', 'nvidia', 'cuda_runtime')
-if os.path.isdir(_cuda_dir) and 'CUDA_PATH' not in os.environ:
-    os.environ['CUDA_PATH'] = _cuda_dir
+_base = os.path.dirname(os.path.abspath(__file__))
+for _p in ['cuda_nvrtc', 'cuda_runtime']:
+    _d = os.path.join(_base, '.venv', 'Lib', 'site-packages', 'nvidia', _p, 'bin')
+    if os.path.isdir(_d):
+        try: os.add_dll_directory(_d)
+        except AttributeError: pass
+        os.environ['PATH'] = _d + ';' + os.environ.get('PATH', '')
 
-for d in [
-    os.path.join(os.path.dirname(__file__), '.venv', 'Lib', 'site-packages', 'nvidia', p, 'bin')
-    for p in ['cuda_nvrtc', 'cuda_runtime']
-]:
-    if os.path.isdir(d):
-        try:
-            os.add_dll_directory(d)
-        except AttributeError:
-            pass
-        os.environ['PATH'] = d + ';' + os.environ['PATH']
-
-from flask import Flask, render_template, request, redirect, url_for, jsonify
+import json
+from flask import Flask, render_template, request, jsonify
 from werkzeug.utils import secure_filename
 import joblib
-try:
-    from ask_feature import final_rppg as fe
-except ImportError:
-    import final_rppg as fe
 import numpy as np
 from tensorflow.keras.models import load_model
-from tensorflow.keras.preprocessing.sequence import pad_sequences
+import final_rppg as fe
 
 app = Flask(__name__)
 app.config['UPLOAD_FOLDER'] = 'static/upload'
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
-model = load_model('models/bi-lstm_97_2.keras')
-scaler = joblib.load('models/scaler7.pkl')
-max_length = 59  # as per your model
+# Load model, scaler, and config
+_model_path  = 'models/bilstm_v2.keras' if os.path.exists('models/bilstm_v2.keras') else 'models/bi-lstm_97_2.keras'
+_scaler_path = 'models/scaler_v2.pkl'  if os.path.exists('models/scaler_v2.pkl')  else 'models/scaler7.pkl'
+_config_path = 'models/model_config.json'
+
+model  = load_model(_model_path)
+scaler = joblib.load(_scaler_path)
+
+SEQ_LEN    = model.input_shape[1] if model.input_shape[1] is not None else 10
+N_FEATURES = model.input_shape[2] if model.input_shape[2] is not None else 12
+THRESHOLD  = 0.5
+
+if os.path.exists(_config_path):
+    with open(_config_path, 'r') as f:
+        cfg = json.load(f)
+        THRESHOLD = cfg.get('decision_threshold', 0.5)
+
+
+def _predict_video(filepath):
+    """Run full rPPG pipeline and return (label, confidence, raw_score)."""
+    vp = fe.VideoProcessor(filepath, max_frames=250)
+    ok = vp.process()
+    if not ok or vp.filtered_patch_bvps is None or len(vp.filtered_patch_bvps) == 0:
+        return None, None, None
+
+    feat_df = fe.FeatureEngine(vp.filtered_patch_bvps).create_features()
+    if len(feat_df) == 0:
+        return None, None, None
+
+    feats = feat_df[fe.FeatureEngine.COLUMNS].values
+    n = len(feats)
+
+    # Tiled temporal padding preserves periodic physiological pulse signals
+    if n < SEQ_LEN:
+        reps = int(np.ceil(SEQ_LEN / n))
+        feats = np.tile(feats, (reps, 1))[:SEQ_LEN]
+    else:
+        feats = feats[-SEQ_LEN:]
+
+    scaled = scaler.transform(feats).reshape(1, SEQ_LEN, N_FEATURES)
+    score = float(model.predict(scaled, verbose=0)[0][0])
+    label = "FAKE" if score >= THRESHOLD else "REAL"
+    confidence = round((score if label == "FAKE" else 1.0 - score) * 100.0, 2)
+    return label, confidence, score
+
 
 @app.route('/')
 def home():
     return render_template("frontend.html")
 
+
 @app.route('/predict', methods=['POST'])
 def predict():
     if 'video' not in request.files:
-        return jsonify({'error': 'No file uploaded'}), 400
+        return jsonify({'error': 'No video file provided'}), 400
 
     file = request.files['video']
+    if not file.filename:
+        return jsonify({'error': 'Empty filename'}), 400
+
     filename = secure_filename(file.filename)
     filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
     file.save(filepath)
 
-    # Extract features using your rPPG-based pipeline
-    bvp = fe.VideoProcessor(filepath)
-    success = bvp.process()
-    if not success or bvp.filtered_patch_bvps is None:
-        return jsonify({'error': 'Failed to extract rPPG physiological signals from video'}), 422
-    se = fe.FeatureEngine(bvp.filtered_patch_bvps)
-    be = se.create_features()
-    feature = np.array(be)
-    max_length = 59
-    padded = pad_sequences([feature], maxlen=max_length, padding='post', dtype='float32')
-    reshaped = padded.reshape(-1, 12)
-    scaled = scaler.transform(reshaped).reshape(1, max_length, 12)
+    label, confidence, score = _predict_video(filepath)
+    if label is None:
+        return jsonify({'error': 'Could not extract rPPG physiological signals. Ensure face is clearly visible.'}), 422
 
-    # Predict
-    prediction = model.predict(scaled)[0][0]
-    label = "FAKE" if prediction > 0.5 else "REAL"
-    confidence = round(prediction * 100 if label == "FAKE" else (1 - prediction) * 100, 2)
+    return jsonify({
+        'label': label,
+        'confidence': confidence,
+        'score': round(score, 4),
+        'threshold': THRESHOLD
+    })
 
-    return jsonify({'label': label, 'confidence': confidence})
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=False, port=5000)

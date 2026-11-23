@@ -1,0 +1,23 @@
+{
+  "model_path": "models/bilstm_v2.keras",
+  "scaler_path": "models/scaler_v2.pkl",
+  "seq_len": 10,
+  "n_features": 12,
+  "feature_cols": [
+    "ZCR",
+    "Mobility",
+    "Complexity",
+    "SpectralEntropy",
+    "ApproxEntropy",
+    "PetrosianFD",
+    "HiguchiFD",
+    "KatzFD",
+    "DFA",
+    "SVDAvg",
+    "CorrMean",
+    "CorrStd"
+  ],
+  "decision_threshold": 0.5,
+  "accuracy": 1.0,
+  "padding_mode": "tile"
+}
