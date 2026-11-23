@@ -1,4 +1,12 @@
-import os, sys
+import os, sys, warnings
+warnings.filterwarnings('ignore')
+os.environ['TF_ENABLE_ONEDNN_OPTS'] = '0'
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+
+_cuda_dir = os.path.join(os.path.dirname(__file__), '.venv', 'Lib', 'site-packages', 'nvidia', 'cuda_runtime')
+if os.path.isdir(_cuda_dir) and 'CUDA_PATH' not in os.environ:
+    os.environ['CUDA_PATH'] = _cuda_dir
+
 for d in [
     os.path.join(os.path.dirname(__file__), '.venv', 'Lib', 'site-packages', 'nvidia', p, 'bin')
     for p in ['cuda_nvrtc', 'cuda_runtime']

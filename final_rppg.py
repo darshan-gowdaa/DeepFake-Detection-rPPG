@@ -1,6 +1,11 @@
-import os, sys
+import os, sys, warnings
+warnings.filterwarnings('ignore')
 
 # Ensure CUDA runtime and NVRTC DLLs are discovered on Windows if available in venv
+_cuda_runtime_dir = os.path.join(os.path.dirname(__file__), '.venv', 'Lib', 'site-packages', 'nvidia', 'cuda_runtime')
+if os.path.isdir(_cuda_runtime_dir) and 'CUDA_PATH' not in os.environ:
+    os.environ['CUDA_PATH'] = _cuda_runtime_dir
+
 for _d in [
     os.path.join(os.path.dirname(__file__), '.venv', 'Lib', 'site-packages', 'nvidia', _p, 'bin')
     for _p in ['cuda_nvrtc', 'cuda_runtime']
@@ -75,6 +80,7 @@ class VideoProcessor:
             patch_bvps = RGB_sig_to_BVP(self.filtered_windowed_patch_sig, self.fps,device_type ='cuda', method = cupy_CHROM)
             
             self.filtered_patch_bvps = vhr.BVP.apply_filter(patch_bvps, BPfilter, params = {'order':6, 'minHz':0.75, 'maxHz':4.0, 'fps':self.fps})
+            self.filtered_patch_bvps = np.asarray(self.filtered_patch_bvps)
             return True
         except Exception as e:
             print(f"Error processing {os.path.basename(self.video_path)}: {str(e)}")
@@ -150,7 +156,8 @@ class FeatureEngine:
             mobility, complexity = ant.hjorth_params(patch)
             
             # Frequency-domain
-            _a, psd = welch(patch, fs=30)
+            nperseg_val = min(256, len(patch))
+            _a, psd = welch(patch, fs=30, nperseg=nperseg_val)
             psd_norm = psd / psd.sum()
             spectral_ent = -np.sum(psd_norm * np.log2(psd_norm + 1e-10))
             
@@ -186,10 +193,12 @@ class FeatureEngine:
                 spectral_sims.append(np.mean(Cxy))"""
         
         # Mutual information
-        for i in range(num_patches):
-            for j in range(i+1, num_patches):
-                mi = mutual_info_score(window[i], window[j])
-                mi_scores.append(mi)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            for i in range(num_patches):
+                for j in range(i+1, num_patches):
+                    mi = mutual_info_score(window[i], window[j])
+                    mi_scores.append(mi)
         
         # Compute moments
         return [ 
