@@ -1,25 +1,40 @@
-# Virtual environment
+# Python Virtual Environments
 .venv/
 venv/
 ENV/
 env/
+env.bak/
+venv.bak/
 
-# Python cache
+# Byte-compiled / optimized files
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .pytest_cache/
 
-# Jupyter
+# Jupyter Notebook Checkpoints
 .ipynb_checkpoints/
 */.ipynb_checkpoints/*
 
-# Uploaded runtime files
+# IDE and Editor Directories
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary and Scratch Files
+*.tmp
+*_tmp.mp4
+temp/
+tmp/
+
+# Runtime Video Uploads (Preserve benchmark samples)
 static/upload/*.mp4
 !static/upload/sample_1.mp4
 !static/upload/Sample_2.mp4
-
-# OS generated
-Thumbs.db
-.DS_Store
