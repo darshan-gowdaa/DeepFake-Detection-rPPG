@@ -39,7 +39,7 @@
 
 **[Quick start](#getting-started)** · **[Run the web app](#usage)** · **[Inspect notebook results](#recorded-notebook-evaluation)**
 
-<sub>[Overview](#overview) · [Pipeline & architecture](#pipeline--architecture) · [Physiological features](#12-dimensional-physiological-features) · [Screenshots](#screenshots--outputs) · [Repository structure](#repository-structure) · [Getting started](#getting-started) · [Usage](#usage) · [Evaluation](#recorded-notebook-evaluation) · [Limitations](#notes--limitations) · [Maintainer](#maintainer)</sub>
+<sub>[Overview](#overview) · [Pipeline & architecture](#pipeline--architecture) · [Physiological features](#12-dimensional-physiological-features) · [Notebook outputs](#notebook-outputs) · [Repository structure](#repository-structure) · [Getting started](#getting-started) · [Usage](#usage) · [Evaluation](#recorded-notebook-evaluation) · [Limitations](#notes--limitations) · [Maintainer](#maintainer)</sub>
 
 </div>
 
@@ -112,26 +112,9 @@ Exact column order from `FeatureEngine.COLUMNS` and `models/model_config.json`:
 
 ---
 
-## Screenshots & Outputs
+## Notebook Outputs
 
-Real captures rendered directly from the committed templates in headless Chromium, plus real matplotlib outputs saved inside `deepfake_detection_rppg.ipynb`.
-
-### Telemetry Widget (`templates/modern_widget.html`)
-
-<div align="center">
-  <img src="docs/screens/telemetry-widget.png" alt="rPPG Physiological Authenticity Engine dark glassmorphism upload widget" width="90%" />
-  <br/>
-  <sub>Standalone telemetry widget loaded by <code>widget.py</code> (dark slate canvas, pipeline step tracking, emerald ready status).</sub>
-</div>
-
-### Flask Web Dashboard (`templates/frontend.html`)
-
-| Hero View (1280 × 800) | Video Upload Panel (1280 × 800) |
-| :---: | :---: |
-| <img src="docs/screens/dashboard-desktop.png" alt="Flask dashboard hero screen in dark matrix cyan theme" width="100%" /> | <img src="docs/screens/dashboard-scan.png" alt="Flask dashboard Neural Media Scan video upload tab" width="100%" /> |
-| **Landing view** served at `GET /` by `app.py` | **Video scan tab** calling `POST /predict` |
-
-### Notebook Signal & Verification Plots (`deepfake_detection_rppg.ipynb`)
+Real matplotlib figures extracted directly from the executed `deepfake_detection_rppg.ipynb` notebook (paired with the committed `static/pyvhr.png` pipeline diagram above).
 
 | Extracted BVP Waveforms (Real vs Fake) | Statistical Feature Distributions |
 | :---: | :---: |
@@ -181,7 +164,7 @@ DeepFake-Detection-rPPG/
 │   ├── untrained_real_subject_1.mp4
 │   ├── untrained_deepfake_face2face.mp4
 │   └── untrained_deepfake_faceswap.mp4
-└── docs/screens/                       # README vector cover, real UI captures & notebook plots
+└── docs/screens/                       # README vector cover & executed notebook matplotlib plots
 ```
 
 ---
